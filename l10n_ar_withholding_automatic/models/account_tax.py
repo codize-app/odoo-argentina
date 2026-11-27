@@ -237,18 +237,6 @@ class AccountTax(models.Model):
                         base_amount -= non_taxable_amount
 
                 vals['withholdable_base_amount'] = base_amount
-                escala = []
-                if payment_group.regimen_ganancias_id.codigo_de_regimen == '119':
-                    escala = self.env['afip.tabla_ganancias.escala'].search([
-                        ('importe_desde', '<=', base_amount),
-                        ('importe_hasta', '>', base_amount),
-                        ('cod_regimen', '=', '119')], limit=1)
-                else:
-                    escala = self.env['afip.tabla_ganancias.escala'].search([
-                        ('importe_desde', '<=', base_amount),
-                        ('importe_hasta', '>', base_amount),
-                    ], limit=1)
-                importe_excedente = escala.importe_excedente
                 today = payment_group.payment_date
                 prev_date = date(today.year, today.month, 1)
                 prev_payments = self.env['account.payment'].search([('payment_type','=','outbound'),('state','=','posted'),('payment_group_id.payment_date','>=',str(prev_date)),\
@@ -276,21 +264,13 @@ class AccountTax(models.Model):
                 vals['date'] = payment_group.payment_date
 
                 if regimen.porcentaje_inscripto == -1:
-                    escala = []
-                    if payment_group.regimen_ganancias_id.codigo_de_regimen == '119':
-                        escala = self.env['afip.tabla_ganancias.escala'].search([
-                        ('importe_desde', '<=', base_amount),
-                        ('importe_hasta', '>', base_amount),
-                        ('cod_regimen', '=', '119')], limit=1)
-                    else:
-                        escala = self.env['afip.tabla_ganancias.escala'].search([
-                        ('importe_desde', '<=', base_amount),
-                        ('importe_hasta', '>', base_amount),
-                        ], limit=1)
+                    escala = self.env['afip.tabla_ganancias.escala']._tramo_ganancias(
+                        regimen.codigo_de_regimen, base_amount)
                     if not escala:
                         raise UserError(
                             'No se encontro ninguna escala para el monto'
                             ' %s' % (base_amount))
+                    importe_excedente = escala.importe_excedente
                     amount = escala.importe_fijo
 
                     amount += (escala.porcentaje / 100.0) * (

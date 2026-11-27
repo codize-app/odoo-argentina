@@ -11,3 +11,4 @@ from . import account_tax_withholding_rule
 from . import res_company
 from . import account_export_sicore
 from . import account_chart_template
+from . import ganancias_escala
